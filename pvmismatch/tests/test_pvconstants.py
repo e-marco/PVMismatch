@@ -26,6 +26,12 @@ def test_pvconst_npts_setter():
     assert pvconst.negpts[-1] > 0
 
 
+def _hot_system():
+    pvsys = pvsystem.PVsystem()
+    pvsys.setTemps(388)
+    return pvsys
+
+
 def test_minimum_current_close_to_max_voc_gh110():
     """
     Tests that minimum current in ``calcSeries`` is reasonably close to the
@@ -33,18 +39,16 @@ def test_minimum_current_close_to_max_voc_gh110():
     issue 110 that the resolution of the plots, and hence the underlying data,
     at high cell temperature was too coarse.
     """
-    pvsys = pvsystem.PVsystem()
-    pvsys.setTemps(388)
+    pvsys = _hot_system()
     cell = pvsys.pvmods[0][0].pvcells[0]
-    calculated = np.concatenate(
-        [[pvsys.Isys], [pvsys.Vsys], [pvsys.Psys]], axis=0).T
     # At uniform temperature the series and parallel scaling is exact.
     assert np.isclose(pvsys.Voc, 960 * cell.Voc)
     assert np.isclose(pvsys.Pmp, 9600 * cell.Pcell.max(), rtol=1e-4)
     assert np.all(np.diff(pvsys.Vsys) >= 0)
-    return calculated
 
 
 if __name__ == '__main__':
-    calculated = test_minimum_current_close_to_max_voc_gh110()
+    pvsys = _hot_system()
+    calculated = np.concatenate(
+        [[pvsys.Isys], [pvsys.Vsys], [pvsys.Psys]], axis=0).T
     np.savetxt(os.path.join(BASEDIR, 'gh110.dat'), calculated)

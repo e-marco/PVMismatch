@@ -146,4 +146,3 @@ def test_didv_dpdv_frsh():
         '\njdidv test:\n%r\nexpected:\n%r\n', jfrsh_test,
         jfrsh_expected.reshape(-1, 1))
     assert np.allclose(jfrsh_test.flatten(), jfrsh_expected)
-    return dfrsh_isat1, dfrsh_isat2, dfrsh_rs, dfrsh_rsh, dfrsh_ic, dfrsh_vc

@@ -41,7 +41,7 @@ def test_pvcell_calc_vcell():
     assert (np.isclose(pvc.Vcell[183], pvc.calcVcell(pvc.Icell[183])))
 
 
-def test_calc_series():
+def _series_curve():
     pvconst = PVconstants()
     pvcells = [
         PVcell(pvconst=pvconst, Tcell=323),
@@ -54,6 +54,11 @@ def test_calc_series():
     vcells = np.asarray([pvc.Vcell.flatten() for pvc in pvcells])
     isc = np.asarray([pvc.Isc for pvc in pvcells])
     i, v = pvconst.calcSeries(icells, vcells, isc.mean(), i_at_vrbd.max())
+    return pvcells, i, v
+
+
+def test_calc_series():
+    pvcells, i, v = _series_curve()
     # Compare the sampled curve with the implicit cell equations at fixed currents.
     currents = np.array([0., 2., 4., 5., 6.])
     expected = sum(cell.calcVcell(currents) for cell in pvcells)
@@ -61,7 +66,6 @@ def test_calc_series():
     np.testing.assert_allclose(np.interp(expected, v, i), currents, atol=1e-3)
     assert np.all(np.diff(v) >= 0)
     assert np.all(np.diff(i) <= 0)
-    return i, v
 
 
 def test_pvcell_calc_rbd():
@@ -103,6 +107,6 @@ def test_update():
 
 
 if __name__ == "__main__":
-    i, v = test_calc_series()
+    _, i, v = _series_curve()
     iv_calc = np.concatenate([[i], [v]], axis=0).T
     np.savetxt(os.path.join(BASE_DIR, 'calc_series_test_iv.dat'), iv_calc)

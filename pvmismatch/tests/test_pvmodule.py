@@ -1,7 +1,6 @@
 """
 Tests for pvmodules.
 """
-import pytest
 from pvmismatch.pvmismatch_lib.pvmodule import PVmodule, TCT492, PCT492
 from pvmismatch.pvmismatch_lib.pvcell import PVcell
 import numpy as np
@@ -10,7 +9,6 @@ from copy import deepcopy
 def test_calc_mod():
     pvmod = PVmodule()
     assert (isinstance(pvmod, PVmodule))
-    return pvmod
 
 def test_calc_tct_mod():
     pvmod = PVmodule(cell_pos=TCT492)
@@ -18,7 +16,6 @@ def test_calc_tct_mod():
     voc = np.interp(np.float64(0), np.flipud(pvmod.Imod), np.flipud(pvmod.Vmod))
     assert (np.isclose(isc, 37.833598333277074))
     assert (np.isclose(voc, 82 * pvmod.pvcells[0].Voc))
-    return pvmod
 
 def test_calc_pct_mod():
     pvmod = PVmodule(cell_pos=PCT492)
@@ -26,7 +23,6 @@ def test_calc_pct_mod():
     voc = np.interp(np.float64(0), np.flipud(pvmod.Imod), np.flipud(pvmod.Vmod))
     assert (np.isclose(isc, 37.83359833000976))
     assert (np.isclose(voc, 82 * pvmod.pvcells[0].Voc))
-    return pvmod
 
 def test_calc_pct_bridges():
     pct492_bridges = deepcopy(PCT492)
@@ -34,7 +30,8 @@ def test_calc_pct_bridges():
     pct492_bridges[0][2][2]['crosstie'] = True
     pct492_bridges[0][4][2]['crosstie'] = True
     pvmod = PVmodule(cell_pos=pct492_bridges)
-    return pvmod
+    expected = pvmod.numberCells * pvmod.pvcells[0].Pcell.max()
+    assert np.isclose(pvmod.Pmod.max(), expected, rtol=1e-4)
 
 def check_same_pvconst_and_lengths(pvmod):
     assert len(pvmod.pvcells) == 96
