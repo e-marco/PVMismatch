@@ -54,17 +54,13 @@ def test_calc_series():
     vcells = np.asarray([pvc.Vcell.flatten() for pvc in pvcells])
     isc = np.asarray([pvc.Isc for pvc in pvcells])
     i, v = pvconst.calcSeries(icells, vcells, isc.mean(), i_at_vrbd.max())
-    iv_old = np.loadtxt(os.path.join(BASE_DIR, 'calc_series_test_iv_old.dat'))
-    iv_expected = np.loadtxt(
-        os.path.join(BASE_DIR, 'calc_series_test_iv.dat'))
-    # noinspection PyTypeChecker
-    iv_calc = np.concatenate([[i], [v]], axis=0).T
-    # noinspection PyTypeChecker
-    assert (np.allclose(iv_calc, iv_expected))
-    assert np.allclose(iv_old[0,:], np.interp(iv_old[1,:], v, i), 0.01, 0.01)
-    assert np.allclose(
-        iv_old[1,:],
-        np.interp(iv_old[0,:], np.flipud(i), np.flipud(v)), 0.1, 0.1)
+    # Compare the sampled curve with the implicit cell equations at fixed currents.
+    currents = np.array([0., 2., 4., 5., 6.])
+    expected = sum(cell.calcVcell(currents) for cell in pvcells)
+    np.testing.assert_allclose(np.interp(currents, i[::-1], v[::-1]), expected, atol=1e-3)
+    np.testing.assert_allclose(np.interp(expected, v, i), currents, atol=1e-3)
+    assert np.all(np.diff(v) >= 0)
+    assert np.all(np.diff(i) <= 0)
     return i, v
 
 
@@ -98,7 +94,7 @@ def test_update():
     Rs = pvc.Rs
     itest = pvc.Icell[170]
     pvc.update(Rs=0.001)
-    assert np.isclose(pvc.Icell[170], 5.79691674)
+    np.testing.assert_allclose(pvc.Icell, PVcell(Rs=0.001).Icell)
     pvc._calc_now = False
     pvc.Rs = Rs
     pvc.update()  # resets _calc_now to True

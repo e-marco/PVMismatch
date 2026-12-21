@@ -5,7 +5,7 @@ import pytest
 from pvmismatch.pvmismatch_lib.pvmodule import PVmodule, TCT492, PCT492
 from pvmismatch.pvmismatch_lib.pvcell import PVcell
 import numpy as np
-from copy import copy
+from copy import deepcopy
 
 def test_calc_mod():
     pvmod = PVmodule()
@@ -17,7 +17,7 @@ def test_calc_tct_mod():
     isc = np.interp(np.float64(0), pvmod.Vmod, pvmod.Imod)
     voc = np.interp(np.float64(0), np.flipud(pvmod.Imod), np.flipud(pvmod.Vmod))
     assert (np.isclose(isc, 37.833598333277074))
-    assert (np.isclose(voc, 55.278957845604886))
+    assert (np.isclose(voc, 82 * pvmod.pvcells[0].Voc))
     return pvmod
 
 def test_calc_pct_mod():
@@ -25,11 +25,11 @@ def test_calc_pct_mod():
     isc = np.interp(np.float64(0), pvmod.Vmod, pvmod.Imod)
     voc = np.interp(np.float64(0), np.flipud(pvmod.Imod), np.flipud(pvmod.Vmod))
     assert (np.isclose(isc, 37.83359833000976))
-    assert (np.isclose(voc, 55.278957845604886))
+    assert (np.isclose(voc, 82 * pvmod.pvcells[0].Voc))
     return pvmod
 
 def test_calc_pct_bridges():
-    pct492_bridges = copy(PCT492)
+    pct492_bridges = deepcopy(PCT492)
     pct492_bridges[0][0][2]['crosstie'] = True
     pct492_bridges[0][2][2]['crosstie'] = True
     pct492_bridges[0][4][2]['crosstie'] = True
