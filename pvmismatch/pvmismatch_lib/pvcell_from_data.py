@@ -90,6 +90,14 @@ class PVcell(object):
         if not (len(self.Voltages) == len(self.Currents)):
             raise ValueError("Current and Voltage arrays must be same length.")
         
+        order = np.argsort(self.Voltages)
+        self.Voltages = self.Voltages[order]
+        self.Currents = self.Currents[order]
+        if (not np.isfinite([self.Voltages, self.Currents]).all()
+                or np.any(np.diff(self.Voltages) <= 0)
+                or np.any(np.diff(self.Currents) > 0)):
+            raise ValueError("Expected finite, distinct voltages and nonincreasing currents")
+
         self.aRBD = aRBD  #: reverse breakdown coefficient 1
         self.bRBD = bRBD  #: reverse breakdown coefficient 2
         self.VRBD = VRBD  #: [V] reverse breakdown voltage
@@ -290,8 +298,7 @@ class PVcell(object):
         
     
     def _estimate_Isc0_T0(self):
-        min_val = np.argmin(abs(np.asarray(self.Voltages)))
-        return self.Currents[min_val]
+        return np.interp(0., self.Voltages, self.Currents)
     
 
     def fit_function_k(self,k):
