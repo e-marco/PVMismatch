@@ -39,3 +39,7 @@ venv2/
 venv3/
 pipfile
 pipfile.lock
+
+
+# 
+notes.txt
