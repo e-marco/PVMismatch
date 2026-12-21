@@ -5,7 +5,6 @@ Bennet Meyers 10/10/16
 """
 
 import numpy as np
-from nose.tools import ok_
 from pvmismatch.pvmismatch_lib.pvsystem import PVsystem
 import logging
 
@@ -16,28 +15,28 @@ LOGGER = logging.getLogger(__name__)
 def test_basic():
     pvsys = PVsystem()
     pvsys.setSuns(.75)
-    ok_(np.isclose(pvsys.Pmp, 23908.773330127806))
+    assert (np.isclose(pvsys.Pmp, 23908.773330127806))
 
 
 def test_dictionary():
     pvsys = PVsystem()
     Ee = {1: {3: {'cells': np.arange(30), 'Ee': [.25] * 30}}}
     pvsys.setSuns(Ee)
-    ok_(np.isclose(pvsys.Pmp, 31619.56808987828))
+    assert (np.isclose(pvsys.Pmp, 31619.56808987828))
 
 
 def test_set_mod_1():
     pvsys = PVsystem()
     Ee = {1: {3: [.2], 0: [.1]}}
     pvsys.setSuns(Ee)
-    ok_(np.isclose(pvsys.Pmp, 29570.33263114967))
+    assert (np.isclose(pvsys.Pmp, 29570.33263114967))
 
 
 def test_set_mod_2():
     pvsys = PVsystem()
     Ee = {1: {3: .2, 0: .1}}
     pvsys.setSuns(Ee)
-    ok_(np.isclose(pvsys.Pmp, 29570.33263114967))
+    assert (np.isclose(pvsys.Pmp, 29570.33263114967))
     # 1001 points linear: [ 29579.12191565]
 
 
@@ -45,7 +44,7 @@ def test_set_str_1():
     pvsys = PVsystem()
     Ee = {1: [.1]}
     pvsys.setSuns(Ee)
-    ok_(np.isclose(pvsys.Pmp, 29140.183832416682))
+    assert (np.isclose(pvsys.Pmp, 29140.183832416682))
     # 1001 points linear: [ 29141.73034719]
 
 
@@ -53,7 +52,7 @@ def test_set_str_2():
     pvsys = PVsystem()
     Ee = {1: .1}
     pvsys.setSuns(Ee)
-    ok_(np.isclose(pvsys.Pmp, 29140.183832416682))
+    assert (np.isclose(pvsys.Pmp, 29140.183832416682))
     # 1001 points linear: [ 29141.73034719]
 
 

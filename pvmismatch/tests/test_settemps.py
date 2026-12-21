@@ -5,7 +5,6 @@ Bennet Meyers 2/2/17
 """
 
 import numpy as np
-from nose.tools import ok_
 from pvmismatch.pvmismatch_lib.pvsystem import PVsystem
 from pvmismatch.pvmismatch_lib.pvcell import PVcell
 import logging
@@ -174,4 +173,3 @@ def test_settemp_cell():
     assert(np.all(np.gradient(np.squeeze(Vmp_arr)) < 0))
     assert(np.all(np.gradient(np.squeeze(Voc_arr)) < 0))
     assert(np.all(np.gradient(Isc_arr) > 0))
-        

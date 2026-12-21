@@ -2,7 +2,6 @@
 Test pvcells.
 """
 
-from nose.tools import ok_
 from pvmismatch.pvmismatch_lib.pvcell import PVcell
 from pvmismatch.pvmismatch_lib.pvconstants import PVconstants
 import numpy as np
@@ -17,7 +16,7 @@ def test_pvcell_basic():
     object.
     """
     pvc = PVcell()
-    ok_(isinstance(pvc, PVcell))
+    assert (isinstance(pvc, PVcell))
 
 
 def test_pvcell_setattr_recalc():
@@ -25,21 +24,21 @@ def test_pvcell_setattr_recalc():
     i183 = pvc.Icell[183]
     pvc.Tcell = 323
     pvc.Ee = 0.65
-    ok_(pvc.Icell[183] != i183)
+    assert (pvc.Icell[183] != i183)
 
 
 def test_pvcell_calc_icell():
     pvc = PVcell()
-    ok_(np.isclose(pvc.Icell[123], pvc.calcIcell(pvc.Vcell[123])))
-    ok_(np.isclose(pvc.Icell[153], pvc.calcIcell(pvc.Vcell[153])))
-    ok_(np.isclose(pvc.Icell[183], pvc.calcIcell(pvc.Vcell[183])))
+    assert (np.isclose(pvc.Icell[123], pvc.calcIcell(pvc.Vcell[123])))
+    assert (np.isclose(pvc.Icell[153], pvc.calcIcell(pvc.Vcell[153])))
+    assert (np.isclose(pvc.Icell[183], pvc.calcIcell(pvc.Vcell[183])))
 
 
 def test_pvcell_calc_vcell():
     pvc = PVcell()
-    ok_(np.isclose(pvc.Vcell[123], pvc.calcVcell(pvc.Icell[123]), 1e-4))
-    ok_(np.isclose(pvc.Vcell[153], pvc.calcVcell(pvc.Icell[153]), 1e-4))
-    ok_(np.isclose(pvc.Vcell[183], pvc.calcVcell(pvc.Icell[183])))
+    assert (np.isclose(pvc.Vcell[123], pvc.calcVcell(pvc.Icell[123]), 1e-4))
+    assert (np.isclose(pvc.Vcell[153], pvc.calcVcell(pvc.Icell[153]), 1e-4))
+    assert (np.isclose(pvc.Vcell[183], pvc.calcVcell(pvc.Icell[183])))
 
 
 def test_calc_series():
@@ -61,7 +60,7 @@ def test_calc_series():
     # noinspection PyTypeChecker
     iv_calc = np.concatenate([[i], [v]], axis=0).T
     # noinspection PyTypeChecker
-    ok_(np.allclose(iv_calc, iv_expected))
+    assert (np.allclose(iv_calc, iv_expected))
     assert np.allclose(iv_old[0,:], np.interp(iv_old[1,:], v, i), 0.01, 0.01)
     assert np.allclose(
         iv_old[1,:],
@@ -71,9 +70,9 @@ def test_calc_series():
 
 def test_pvcell_calc_rbd():
     pvc1 = PVcell(bRBD=0.)
-    ok_(isinstance(pvc1, PVcell))
+    assert (isinstance(pvc1, PVcell))
     pvc2 = PVcell(bRBD=-0.056)
-    ok_(isinstance(pvc2, PVcell))
+    assert (isinstance(pvc2, PVcell))
 
 
 def test_pvcell_calc_now_flag():

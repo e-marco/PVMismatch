@@ -49,11 +49,11 @@ def test_fid():
     # evaluate scalars
     test_data1 = {'isat': ISAT_1, 'vd': VD_1, 'm': M_1, 'vt': VT}
     fid_test1, jid_test1 = diode.fid(**test_data1)
-    fid_expected1 = np.float(id_.evalf(subs=test_data1))
+    fid_expected1 = float(id_.evalf(subs=test_data1))
     jid_expected1 = np.array([
         d_isat.evalf(subs=test_data1), d_vd.evalf(subs=test_data1),
         d_m.evalf(subs=test_data1), d_vt.evalf(subs=test_data1)
-    ], dtype=np.float)
+    ], dtype=float)
     LOGGER.debug('test: %g = expected: %g', fid_test1, fid_expected1)
     assert np.isclose(fid_test1, fid_expected1)
     assert np.allclose(jid_test1, jid_expected1.reshape(-1, 1))
@@ -72,7 +72,7 @@ def test_fid():
     jid_expected2 = np.array([
         g_d_isat(*test_data2), g_d_vd(*test_data2),
         g_d_m(*test_data2), g_d_vt(*test_data2)
-    ], dtype=np.float)
+    ], dtype=float)
     assert np.allclose(fid_test2, fid_expected2)
     assert np.allclose(jid_test2, jid_expected2)
 
@@ -90,10 +90,10 @@ def test_fish():
     # evaluate
     test_data = {'vd': VD_1, 'rsh': RSH_1}
     fish_test, jish_test = diode.fish(**test_data)
-    fish_expected = np.float(ish.evalf(subs=test_data))
+    fish_expected = float(ish.evalf(subs=test_data))
     jish_expected = np.array([
         d_vd.evalf(subs=test_data), d_rsh.evalf(subs=test_data)
-    ], dtype=np.float)
+    ], dtype=float)
     LOGGER.debug('test: %g = expected: %g', fish_test, fish_expected)
     assert np.isclose(fish_test, fish_expected)
     assert np.allclose(jish_test, jish_expected.reshape(-1, 1))
@@ -114,11 +114,11 @@ def test_fvd():
     # evaluate
     test_data = {'vc': VC, 'ic': IC, 'rs': RS_1}
     fvd_test, jvd_test = diode.fvd(**test_data)
-    fvd_expected = np.float(vd.evalf(subs=test_data))
+    fvd_expected = float(vd.evalf(subs=test_data))
     jvd_expected = np.array([
         d_vc.evalf(subs=test_data), d_ic.evalf(subs=test_data),
         d_rs.evalf(subs=test_data)
-    ], dtype=np.float)
+    ], dtype=float)
     LOGGER.debug('test: %g = expected: %g', fvd_test, fvd_expected)
     assert np.isclose(fvd_test, fvd_expected)
     assert np.allclose(jvd_test, jvd_expected.reshape(-1, 1))

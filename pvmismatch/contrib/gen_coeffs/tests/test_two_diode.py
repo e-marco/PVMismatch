@@ -60,7 +60,7 @@ def test_didv_dpdv_frsh():
         ic: IC, vc: VC, 'vd': VD_2, vt: VT
     }
     didv_simple = didv.subs(vc + ic * rs, 'vd')
-    fdidv_expected = np.float(didv_simple.evalf(subs=expected_data))
+    fdidv_expected = float(didv_simple.evalf(subs=expected_data))
     LOGGER.debug('fdidv test: %g, expected: %g', fdidv_test, fdidv_expected)
     assert np.isclose(fdidv_test, fdidv_expected)
     # jacobian
@@ -79,7 +79,7 @@ def test_didv_dpdv_frsh():
         d_didv_rsh.evalf(subs=expected_data),
         d_didv_ic.evalf(subs=expected_data),
         d_didv_vc.evalf(subs=expected_data)
-    ], dtype=np.float)
+    ], dtype=float)
     LOGGER.debug(
         '\njdidv test:\n%r\nexpected:\n%r\n', jdidv_test,
         jdidv_expected.reshape(-1, 1))
@@ -89,7 +89,7 @@ def test_didv_dpdv_frsh():
     # test fdpdv
     fdpdv_test, jdpdv_test = fdpdv(**test_data)
     dpdv_simple = dpdv.subs(vc + ic * rs, 'vd')
-    fdpdv_expected = np.float(dpdv_simple.evalf(subs=expected_data))
+    fdpdv_expected = float(dpdv_simple.evalf(subs=expected_data))
     LOGGER.debug('fdpdv test: %g, expected: %g', fdpdv_test, fdpdv_expected)
     assert np.isclose(fdpdv_test, fdpdv_expected)
     # jacobian
@@ -106,7 +106,7 @@ def test_didv_dpdv_frsh():
         d_dpdv_rsh.evalf(subs=expected_data),
         d_dpdv_ic.evalf(subs=expected_data),
         d_dpdv_vc.evalf(subs=expected_data)
-    ], dtype=np.float)
+    ], dtype=float)
     LOGGER.debug(
         '\njdidv test:\n%r\nexpected:\n%r\n', jdpdv_test,
         jdpdv_expected.reshape(-1, 1))
@@ -122,9 +122,9 @@ def test_didv_dpdv_frsh():
     expected_data[ic] = ISC0
     expected_data[vc] = 0
     expected_data['vd'] = ISC0 * RS_2
-    didv_isc = np.float(didv_simple.evalf(subs=expected_data))
+    didv_isc = float(didv_simple.evalf(subs=expected_data))
     expected_data[di_dv] = didv_isc
-    frsh_expected = np.float(frsh_simple.evalf(subs=expected_data))
+    frsh_expected = float(frsh_simple.evalf(subs=expected_data))
     LOGGER.debug('frsh test: %r, expected: %r', frsh_test, frsh_expected)
     assert np.isclose(frsh_test, frsh_expected)
     # jacobian
@@ -141,7 +141,7 @@ def test_didv_dpdv_frsh():
         dfrsh_rsh.evalf(subs=expected_data),
         dfrsh_ic.evalf(subs=expected_data),
         dfrsh_vc.evalf(subs=expected_data),
-    ], dtype=np.float)
+    ], dtype=float)
     LOGGER.debug(
         '\njdidv test:\n%r\nexpected:\n%r\n', jfrsh_test,
         jfrsh_expected.reshape(-1, 1))
