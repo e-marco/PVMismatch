@@ -62,3 +62,15 @@ def test_fitted_equations_match_hot_cell():
     residual, jac = residual_two_diode(x, cell.Isc, cell.Voc, 5., 0.5, 50.)
     assert abs(residual[0]) < 1e-8
     assert jac[0, 2] > 0  # Rs affects the inferred photocurrent
+
+
+def test_update_rebuilds_nested_curves():
+    module = PVmodule()
+    system = PVsystem(numberStrs=1, numberMods=1, pvmods=module)
+    module.setSuns(0.5)
+    system.update()
+    assert system.Pmp == pytest.approx(module.Pmod.max(), rel=1e-4)
+    cell = module.pvcells[0]
+    old = cell.VocSTC
+    cell.Isat1_T0 *= 2
+    assert cell.VocSTC < old

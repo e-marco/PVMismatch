@@ -97,7 +97,6 @@ class PVcell(object):
         self.Icell = None  #: cell currents on IV curve [A]
         self.Vcell = None  #: cell voltages on IV curve [V]
         self.Pcell = None  #: cell power on IV curve [W]
-        self.VocSTC = self._VocSTC()  #: estimated Voc at STC [V]
         # set calculation flag
         super(PVcell, self).__setattr__('_calc_now', True)                                                  
         self._calc_now = True  # overwrites the class attribute
@@ -236,7 +235,9 @@ class PVcell(object):
                   self.Rsh)
         )
 
-    def _VocSTC(self):
+    @property
+    @cached
+    def VocSTC(self):
         """
         Estimate open circuit voltage of cells.
         Returns Voc : numpy.ndarray of float, estimated open circuit voltage

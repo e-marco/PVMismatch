@@ -34,13 +34,13 @@ class PVsystem(object):
             try:
                 pvconst = pvstrs.pvconst
             except AttributeError:
-                # try to use the pvconst arg or create one if none
-                if not pvconst:
-                    pvconst = PVconstants()
                 # create a pvstring
                 pvstrs = PVstring(numberMods=numberMods, pvmods=pvmods,
                                   pvconst=pvconst, from_iv_data=from_iv_data)
             # expand pvstrs to list
+            if pvconst is None:
+                pvconst = pvstrs.pvconst
+            numberMods = pvstrs.numberMods
             pvstrs = [pvstrs] * numberStrs
             numberMods = [numberMods] * numberStrs
         else:
@@ -56,10 +56,16 @@ class PVsystem(object):
         self.numberMods = numberMods  #: list of number of modules per string
         self.pvstrs = pvstrs  #: list of ``PVstring`` in system
         # calculate pvsystem
-        self.update()
+        self.update(recalculate=False)
 
-    def update(self):
-        """Update system calculations."""
+    def update(self, recalculate=True):
+        """Refresh nested curves after direct edits to cells or modules."""
+        if recalculate:
+            for mod in {mod for string in self.pvmods for mod in string}:
+                (mod.Imod, mod.Vmod, mod.Pmod,
+                 mod.Isubstr, mod.Vsubstr) = mod.calcMod()
+            for string in set(self.pvstrs):
+                string.Istring, string.Vstring, string.Pstring = string.calcString()
         self.Isys, self.Vsys, self.Psys = self.calcSystem()
         (self.Imp, self.Vmp, self.Pmp,
          self.Isc, self.Voc, self.FF, self.eff) = self.calcMPP_IscVocFFeff()
@@ -159,7 +165,7 @@ class PVsystem(object):
                 self.pvstrs[pvstr] = copy(self.pvstrs[pvstr])
                 self.pvstrs[pvstr].setSuns(pvmod_Ee)
         # calculate pvsystem
-        self.update()
+        self.update(recalculate=False)
 
     def setTemps(self, Tc):
         """
@@ -196,7 +202,7 @@ class PVsystem(object):
                 self.pvstrs[pvstr] = copy(self.pvstrs[pvstr])
                 self.pvstrs[pvstr].setTemps(pvmod_Tc)
         # calculate pvsystem
-        self.update()
+        self.update(recalculate=False)
 
     def plotSys(self, sysPlot=None, fmt=''):
         """
