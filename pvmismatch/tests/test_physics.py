@@ -35,3 +35,10 @@ def test_uniform_partial_tie_preserves_all_columns(bridge):
     assert system.Voc_str[0] == pytest.approx(4 * cell.Voc, rel=1e-4)
     assert system.Isc == pytest.approx(4 * cell.Isc, rel=1e-4)
     assert system.Pmp == pytest.approx(16 * cell.Pcell.max(), rel=1e-4)
+
+
+def test_reverse_breakdown_round_trip():
+    cell = PVcell(Ee=0.2)
+    voltage = cell.calcVcell(5.6)
+    assert voltage == pytest.approx(-5.365, abs=0.001)
+    assert cell.calcIcell(voltage) == pytest.approx(5.6)

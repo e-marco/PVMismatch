@@ -8,7 +8,7 @@ object which is used by modules, strings and systems.
 from pvmismatch.pvmismatch_lib.pvconstants import PVconstants
 import numpy as np
 from matplotlib import pyplot as plt
-from scipy.optimize import newton
+from scipy.optimize import brentq, newton
 import functools
 import copy
 
@@ -278,6 +278,8 @@ class PVcell(object):
         Returns (Icell, Vcell, Pcell) : tuple of numpy.ndarray of float
         """
         Vreverse = self.VRBD * self.pvconst.negpts
+        # Stay off the singular endpoint while retaining reverse-bias coverage.
+        Vreverse[0] = self.VRBD * (1. - 0.1 / self.pvconst.npts)
         Vff = self.Voc
         delta_Voc = self.VocSTC - self.Voc
         # to make sure that the max voltage is always in the 4th quadrant, add
@@ -294,23 +296,30 @@ class PVcell(object):
         Vquad4 = Vff + delta_Voc * self.pvconst.Vmod_q4pts
         Vforward = Vff * self.pvconst.pts
         Vdiode = np.concatenate((Vreverse, Vforward, Vquad4), axis=0)
-        Idiode1 = self.Isat1 * (np.exp(Vdiode / (self.n_1 * self.Vt)) - 1.)
-        if (self.Isat2>0.0):
-            Idiode2 = self.Isat2 * (np.exp(Vdiode / (self.n_2 * self.Vt)) - 1.)
-        else:
-            Idiode2 = 0.0
-        
-        Ishunt = Vdiode / self.Rsh
-        fRBD = 1. - Vdiode / self.VRBD
-        # use epsilon = 2.2204460492503131e-16 to avoid "divide by zero"
-        fRBD[fRBD == 0] = EPS
-        Vdiode_norm = Vdiode / self.Rsh / self.Isc0_T0
-        fRBD = self.Isc0_T0 * fRBD ** (-self.nRBD)
-        IRBD = (self.aRBD * Vdiode_norm + self.bRBD * Vdiode_norm ** 2) * fRBD
-        Icell = self.Igen - Idiode1 - Idiode2 - Ishunt - IRBD
+        Icell = self._diode_current(Vdiode)
         Vcell = Vdiode - Icell * self.Rs
         Pcell = Icell * Vcell
         return Icell, Vcell, Pcell
+
+    def _diode_current(self, voltage):
+        current = self.f_Icell(0., voltage, self.Igen, 0., self.Vt,
+                               self.Isat1, self.Isat2, self.n_1, self.n_2, self.Rsh)
+
+        reverse = np.minimum(voltage, 0.)
+        normalized = reverse / self.Rsh / self.Isc0_T0
+        factor = (1. - reverse / self.VRBD) ** (-self.nRBD)
+        breakdown = self.Isc0_T0 * (self.aRBD * normalized + self.bRBD * normalized**2)
+        return current - breakdown * factor
+
+    def _reverse_voltage(self, current):
+        # Solve in diode voltage so the search stays above the breakdown pole.
+        def residual(vd):
+            return self._diode_current(vd) - current
+
+        lower = self.VRBD * (1. - EPS)
+        if not (self.aRBD or self.bRBD):
+            lower = min(lower, -current * self.Rsh)
+        return brentq(residual, lower, 0.) - current * self.Rs
 
     # diode model
     #  *-->--*--->---*--Rs->-Icell--+
@@ -354,6 +363,18 @@ class PVcell(object):
         :param Vcell: cell voltage [V]
         :return: Icell
         """
+        if np.ndim(Vcell):
+            return np.vectorize(self.calcIcell, otypes=[float])(Vcell)
+        if Vcell < -self.Igen * self.Rs and (self.aRBD or self.bRBD):
+            def residual(vd):
+                return vd - self._diode_current(vd) * self.Rs - Vcell
+
+            if self.Rs == 0:
+                if Vcell <= self.VRBD:
+                    raise ValueError("Voltage at or below the breakdown pole")
+                return self._diode_current(Vcell)
+            vd = brentq(residual, self.VRBD * (1. - EPS), 0.)
+            return self._diode_current(vd)
         args = (np.float64(Vcell), self.Igen, self.Rs, self.Vt,
                 self.Isat1, self.Isat2, self.n_1, self.n_2, self.Rsh)
         return newton(self.f_Icell, x0=self.Isc, args=args)
@@ -368,6 +389,10 @@ class PVcell(object):
         :param Icell: cell current [A]
         :return: Vcell
         """
+        if np.ndim(Icell):
+            return np.vectorize(self.calcVcell, otypes=[float])(Icell)
+        if Icell > self.Igen:
+            return self._reverse_voltage(Icell)
         args = (np.float64(Icell), self.Igen, self.Rs, self.Vt,
                 self.Isat1, self.Isat2, self.n_1, self.n_2, self.Rsh)
         return newton(self.f_Vcell, x0=self.Voc, args=args)
