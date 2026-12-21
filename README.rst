@@ -38,6 +38,17 @@ PVMismatch requires NumPy, SciPy and matplotlib. These packages are available
 from PyPI, `Christoph Gohlke <http://www.lfd.uci.edu/~gohlke/pythonlibs/>`__
 and Anaconda. You must install them prior to using PVMismatch.
 
+Running tests
+-------------
+
+From the repository root, install the test dependencies and run both the
+core and coefficient-fitting tests.
+
+.. code-block:: console
+
+    $ python -m pip install -e ".[test]"
+    $ python -m pytest
+
 Usage
 -----
 

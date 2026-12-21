@@ -35,11 +35,13 @@ Repository = "https://github.com/SunPower/PVMismatch"
 
 [project.optional-dependencies]
 test = [
-  "nose>=1.3.7",
-  "pytest>=3.2.1",
+  "pytest>=6",
   "sympy>=1.1.1",
   "pvlib>=0.5.1",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["pvmismatch/tests", "pvmismatch/contrib/gen_coeffs/tests"]
 
 [tool.setuptools.packages.find]
 where = ["."]
