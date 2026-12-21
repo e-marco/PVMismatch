@@ -52,3 +52,13 @@ def test_dark_system(measured):
     system.setSuns(0.)
     assert system.Pmp == system.Vmp == system.Imp == 0
     assert np.isnan(system.eff) and np.isnan(system.FF)
+
+
+def test_fitted_equations_match_hot_cell():
+    from pvmismatch.contrib.gen_coeffs import residual_two_diode
+    cell = PVcell(Tcell=323.15)
+    x = np.array([np.log(cell.Isat1_T0), np.log(cell.Isat2_T0),
+                  np.sqrt(cell.Rs), np.sqrt(cell.Rsh)])
+    residual, jac = residual_two_diode(x, cell.Isc, cell.Voc, 5., 0.5, 50.)
+    assert abs(residual[0]) < 1e-8
+    assert jac[0, 2] > 0  # Rs affects the inferred photocurrent

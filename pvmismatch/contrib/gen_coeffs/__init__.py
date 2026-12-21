@@ -2,7 +2,6 @@
 Methods to generate diode coefficients.
 """
 
-from pvlib.pvsystem import sapm
 import numpy as np
 from scipy import optimize
 from pvmismatch.contrib.gen_coeffs import diode, two_diode
@@ -23,6 +22,7 @@ def gen_iec_61853_from_sapm(pvmodule):
 
     Module is a dictionary according to ``pvlib.pvsystem.sapm``.
     """
+    from pvlib.pvsystem import sapm
     tc, irr = TEST_MAT
     return sapm(irr / 1000.0, tc, pvmodule)
 
@@ -102,6 +102,16 @@ def residual_two_diode(x, isc, voc, imp, vmp, tc):
     :param tc: cell temperature [C]
     :returns: norm of the residuals and the Jacobian matrix
     """
+    args = (isc, voc, imp, vmp, tc)
+    # Include the temperature scaling and the dependence of Iph on all
+    # four fitted parameters in the numerical derivative.
+    steps = np.cbrt(np.finfo(float).eps) * np.maximum(1., np.abs(x))
+    columns = [(_residual(x + dx, *args) - _residual(x - dx, *args)) / (2 * step)
+               for dx, step in zip(np.diag(steps), steps)]
+    return _residual(x, *args), np.column_stack(columns)
+
+
+def _residual(x, isc, voc, imp, vmp, tc):
     # Constants
     q = diode.QE  # [C/electron] elementary electric charge
     # (n.b. 1 Coulomb = 1 A * s)
@@ -116,7 +126,7 @@ def residual_two_diode(x, isc, voc, imp, vmp, tc):
     rsh = x[3] ** 2.0
     # first diode saturation current
     isat1 = diode.isat_t(tc, isat1_t0)
-    isat2 = diode.isat_t(tc, isat2_t0)
+    isat2 = diode.isat_t(tc, isat2_t0, n=2.)
     # Short Circuit
     vd_isc, _ = diode.fvd(vc=0.0, ic=isc, rs=rs)
     id1_isc, _ = diode.fid(isat=isat1, vd=vd_isc, m=1.0, vt=vt)
@@ -125,21 +135,21 @@ def residual_two_diode(x, isc, voc, imp, vmp, tc):
     # Photo-generated Current
     iph = isc + id1_isc + id2_isc + ish_isc  # [A]
     # Open Circuit
-    vd_voc, jvd_voc = diode.fvd(vc=voc, ic=0.0, rs=rs)
-    id1_voc, jid1_voc = diode.fid(isat=isat1, vd=vd_voc, m=1.0, vt=vt)
-    id2_voc, jid2_voc = diode.fid(isat=isat2, vd=vd_voc, m=2.0, vt=vt)
-    ish_voc, jish_voc = diode.fish(vd=vd_voc, rsh=rsh)
+    vd_voc, _ = diode.fvd(vc=voc, ic=0.0, rs=rs)
+    id1_voc, _ = diode.fid(isat=isat1, vd=vd_voc, m=1.0, vt=vt)
+    id2_voc, _ = diode.fid(isat=isat2, vd=vd_voc, m=2.0, vt=vt)
+    ish_voc, _ = diode.fish(vd=vd_voc, rsh=rsh)
     # Max Power Point
-    vd_mpp, jvd_mpp = diode.fvd(vc=vmp, ic=imp, rs=rs)
-    id1_mpp, jid1_mpp = diode.fid(isat=isat1, vd=vd_mpp, m=1.0, vt=vt)
-    id2_mpp, jid2_mpp = diode.fid(isat=isat2, vd=vd_mpp, m=2.0, vt=vt)
-    ish_mpp, jish_mpp = diode.fish(vd=vd_mpp, rsh=rsh)
+    vd_mpp, _ = diode.fvd(vc=vmp, ic=imp, rs=rs)
+    id1_mpp, _ = diode.fid(isat=isat1, vd=vd_mpp, m=1.0, vt=vt)
+    id2_mpp, _ = diode.fid(isat=isat2, vd=vd_mpp, m=2.0, vt=vt)
+    ish_mpp, _ = diode.fish(vd=vd_mpp, rsh=rsh)
     # Slope at Max Power Point
-    dpdv, jdpdv = two_diode.fdpdv(
+    dpdv, _ = two_diode.fdpdv(
         isat1=isat1, isat2=isat2, rs=rs, rsh=rsh, ic=imp, vc=vmp, vt=vt
     )
     # Shunt Resistance
-    frsh, jrsh = two_diode.fjrsh(
+    frsh, _ = two_diode.fjrsh(
         isat1=isat1, isat2=isat2, rs=rs, rsh=rsh, vt=vt, isc=isc
     )
     # Residual
@@ -150,29 +160,7 @@ def residual_two_diode(x, isc, voc, imp, vmp, tc):
         dpdv.T,  # Slope at Max Power Point
         frsh.T  # Shunt Resistance
     ], axis=0).flatten()
-    # Jacobian
-    # should be (M, N) array with M residuals and N variables
-    # [[df1/dx1, df1/dx2, ...], [df2/dx1, df2/dx2, ...]]
-    jvoc = np.stack((
-        -jid1_voc[0],  # d/disat1
-        -jid2_voc[0],  # d/disat2
-        -jvd_voc[2] * (jid1_voc[1] + jid2_voc[1] + jish_voc[0]),  # d/drs
-        -jish_voc[1]  # d/drsh
-    ), axis=0).T.reshape(-1, 4)
-    jmpp = np.stack((
-        -jid1_mpp[0],  # d/disat1
-        -jid2_mpp[0],  # d/disat2
-        -jvd_mpp[2] * (jid1_mpp[1] + jid2_mpp[1] + jish_mpp[0]),  # d/drs
-        -jish_mpp[1]  # d.drsh
-    ), axis=0).T.reshape(-1, 4) 
-    # Scaling Factors
-    scale_fx = np.array([np.exp(x[0]), np.exp(x[1]), 2 * x[2], 2 * x[3]])
-    # scales each column by the corresponding element
-    j2 = np.concatenate(
-        (jvoc, jmpp, jdpdv[:4].T.reshape(-1, 4), jrsh[:4].T.reshape(-1, 4)),
-        axis=0
-    ) * scale_fx
-    return f2, j2
+    return f2
 
 
 PVMODULES = {
