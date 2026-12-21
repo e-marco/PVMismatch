@@ -83,3 +83,12 @@ def test_bypass_requires_a_diode_at_its_trigger_voltage():
     assert not any(module.bypassed_substrings(current))
     assert module.bypassed_substrings(8.) == [False, True, True]
     assert all(PVmodule(Vbypass=[-0.5]).bypassed_substrings(8.))
+
+
+@pytest.mark.parametrize("suns", [0.001, 0.1, 0.5, 1.])
+def test_translated_sweep_is_invertible(suns):
+    cell = MeasuredCell(Ee=suns)
+    assert np.all(np.diff(cell.Vcell.ravel()) > 0)
+    assert np.all(np.diff(cell.Icell.ravel()) <= 0)
+    voc = np.interp(0., cell.Icell[::-1, 0], cell.Vcell[::-1, 0])
+    assert voc == pytest.approx(cell.Voc, abs=1e-4)

@@ -93,7 +93,8 @@ class PVcell(object):
         order = np.argsort(self.Voltages)
         self.Voltages = self.Voltages[order]
         self.Currents = self.Currents[order]
-        if (not np.isfinite([self.Voltages, self.Currents]).all()
+        if (len(self.Voltages) < 2 or self.Currents[0] == self.Currents[-1]
+                or not np.isfinite([self.Voltages, self.Currents]).all()
                 or np.any(np.diff(self.Voltages) <= 0)
                 or np.any(np.diff(self.Currents) > 0)):
             raise ValueError("Expected finite, distinct voltages and nonincreasing currents")
@@ -247,7 +248,10 @@ class PVcell(object):
         X = np.asarray(self.Currents)[select_val]
         Y = np.asarray(self.Voltages)[select_val]
         slope = -1 * np.polyfit(X,Y,1)[0]
-        return slope
+        # The intrinsic voltage V + I*Rs must still increase along the sweep.
+        falling = np.diff(self.Currents) < 0
+        resistance = np.diff(self.Voltages)[falling] / -np.diff(self.Currents)[falling]
+        return min(slope, resistance.min())
 
     
     def _estimate_Voc(self):
@@ -320,22 +324,24 @@ class PVcell(object):
         Vdiode_norm = Vcell / self.Isc0_T0
         IRBD = (self.aRBD * Vdiode_norm + self.bRBD * Vdiode_norm ** 2) * fRBD
         
-        IRBD = np.clip(IRBD, a_min=-3.0*self.Isc0_T0, a_max=None)
+        IRBD = np.where(Vcell < 0., np.clip(IRBD, -3. * self.Isc0_T0, 0.), 0.)
         
         # Translate the illuminated curve before adding reverse breakdown.
         Iref = np.interp(Vcell, self.Voltages, self.Currents, left=self.Isc0_T0)
         if self.Ee == 0:
             # Approximate the dark curve by removing the STC photocurrent.
-            Icell = Iref - self.Isc0_T0 - np.minimum(IRBD, 0.)
+            Icell = Iref - self.Isc0_T0 - IRBD
             return Icell, Vcell, Icell * Vcell
         Icell = Iref * self.Ee * (1. + self.alpha_Isc * _delta_T)
-        # Recover the reference resistive drop and subtract the new drop.
-        shift = (self.beta_Voc(return_absolute=True) * _delta_T
-                 + self.internal_series_resistance * (Iref - Icell)
-                 - self.temperature_coefficient_internal_series_resistance * Icell * _delta_T)
-        Vcell = (Vcell + shift + np.maximum(Vcell, 0.) *
-                 self.irradiance_correction_factor * np.log(self.Ee))
-        Icell -= np.minimum(IRBD, 0.)
+        # Translate the intrinsic voltage, then subtract the operating drop.
+        # Scaling terminal voltage alone can fold the curve near Voc in shade.
+        intrinsic = Vcell + self.internal_series_resistance * Iref
+        scale = 1. + self.irradiance_correction_factor * np.log(self.Ee)
+        resistance = (self.internal_series_resistance
+                      + self.temperature_coefficient_internal_series_resistance * _delta_T)
+        Vcell = (intrinsic + np.maximum(intrinsic, 0.) * (scale - 1.)
+                 + self.beta_Voc(return_absolute=True) * _delta_T - resistance * Icell)
+        Icell -= IRBD
 
         Pcell = Icell * Vcell
         
