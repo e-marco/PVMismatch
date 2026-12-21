@@ -61,7 +61,7 @@ def test_didv_dpdv_frsh():
     }
     didv_simple = didv.subs(vc + ic * rs, 'vd')
     fdidv_expected = float(didv_simple.evalf(subs=expected_data))
-    LOGGER.debug('fdidv test: %g, expected: %g', fdidv_test, fdidv_expected)
+    LOGGER.debug('fdidv test: %r, expected: %g', fdidv_test, fdidv_expected)
     assert np.isclose(fdidv_test, fdidv_expected)
     # jacobian
     d_didv_isat1 = didv.diff(isat1).subs(vc + ic * rs, 'vd')
@@ -90,7 +90,7 @@ def test_didv_dpdv_frsh():
     fdpdv_test, jdpdv_test = fdpdv(**test_data)
     dpdv_simple = dpdv.subs(vc + ic * rs, 'vd')
     fdpdv_expected = float(dpdv_simple.evalf(subs=expected_data))
-    LOGGER.debug('fdpdv test: %g, expected: %g', fdpdv_test, fdpdv_expected)
+    LOGGER.debug('fdpdv test: %r, expected: %g', fdpdv_test, fdpdv_expected)
     assert np.isclose(fdpdv_test, fdpdv_expected)
     # jacobian
     d_dpdv_isat1 = dpdv.diff(isat1).subs(vc + ic * rs, 'vd')

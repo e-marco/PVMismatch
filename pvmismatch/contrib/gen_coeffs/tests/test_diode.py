@@ -54,7 +54,7 @@ def test_fid():
         d_isat.evalf(subs=test_data1), d_vd.evalf(subs=test_data1),
         d_m.evalf(subs=test_data1), d_vt.evalf(subs=test_data1)
     ], dtype=float)
-    LOGGER.debug('test: %g = expected: %g', fid_test1, fid_expected1)
+    LOGGER.debug('test: %r = expected: %g', fid_test1, fid_expected1)
     assert np.isclose(fid_test1, fid_expected1)
     assert np.allclose(jid_test1, jid_expected1.reshape(-1, 1))
     # evaluate arrays
@@ -94,7 +94,7 @@ def test_fish():
     jish_expected = np.array([
         d_vd.evalf(subs=test_data), d_rsh.evalf(subs=test_data)
     ], dtype=float)
-    LOGGER.debug('test: %g = expected: %g', fish_test, fish_expected)
+    LOGGER.debug('test: %r = expected: %g', fish_test, fish_expected)
     assert np.isclose(fish_test, fish_expected)
     assert np.allclose(jish_test, jish_expected.reshape(-1, 1))
     # evaluate arrays
@@ -119,7 +119,7 @@ def test_fvd():
         d_vc.evalf(subs=test_data), d_ic.evalf(subs=test_data),
         d_rs.evalf(subs=test_data)
     ], dtype=float)
-    LOGGER.debug('test: %g = expected: %g', fvd_test, fvd_expected)
+    LOGGER.debug('test: %r = expected: %g', fvd_test, fvd_expected)
     assert np.isclose(fvd_test, fvd_expected)
     assert np.allclose(jvd_test, jvd_expected.reshape(-1, 1))
     # evaluate arrays
