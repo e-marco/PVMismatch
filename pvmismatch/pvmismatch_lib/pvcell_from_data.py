@@ -225,6 +225,8 @@ class PVcell(object):
         return self.Voc2()
 
     def Voc2(self):
+        if self.Ee == 0:
+            return 0.
         delta_T = self.Tcell - self.pvconst.T0
         return (self.VocSTC * (1. + self.irradiance_correction_factor * np.log(self.Ee))
                 + self.beta_Voc(return_absolute=True) * delta_T)
@@ -322,6 +324,10 @@ class PVcell(object):
         
         # Translate the illuminated curve before adding reverse breakdown.
         Iref = np.interp(Vcell, self.Voltages, self.Currents, left=self.Isc0_T0)
+        if self.Ee == 0:
+            # Approximate the dark curve by removing the STC photocurrent.
+            Icell = Iref - self.Isc0_T0 - np.minimum(IRBD, 0.)
+            return Icell, Vcell, Icell * Vcell
         Icell = Iref * self.Ee * (1. + self.alpha_Isc * _delta_T)
         # Recover the reference resistive drop and subtract the new drop.
         shift = (self.beta_Voc(return_absolute=True) * _delta_T

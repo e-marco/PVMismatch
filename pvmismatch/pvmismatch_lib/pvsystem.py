@@ -94,34 +94,34 @@ class PVsystem(object):
         return Isys, Vsys, Psys
 
     def calcMPP_IscVocFFeff(self):
+        # On each linear I-V segment power is quadratic. Check every
+        # interior maximum as well as the samples, including bypass knees.
         mpp = np.argmax(self.Psys)
-        P = self.Psys[mpp - 1:mpp + 2]
-        V = self.Vsys[mpp - 1:mpp + 2]
-        I = self.Isys[mpp - 1:mpp + 2]
-        # calculate derivative dP/dV using central difference
-        dP = np.diff(P, axis=0)  # size is (2, 1)
-        dV = np.diff(V, axis=0)  # size is (2, 1)
-        Pv = dP / dV  # size is (2, 1)
-        # dP/dV is central difference at midpoints,
-        Vmid = (V[1:] + V[:-1]) / 2.0  # size is (2, 1)
-        Imid = (I[1:] + I[:-1]) / 2.0  # size is (2, 1)
-        # interpolate to find Vmp
-        Vmp = (-Pv[0] * np.diff(Vmid, axis=0) / np.diff(Pv, axis=0) + Vmid[0]).item()
-        Imp = (-Pv[0] * np.diff(Imid, axis=0) / np.diff(Pv, axis=0) + Imid[0]).item()
-        # calculate max power at Pv = 0
-        Pmp = Imp * Vmp
+        Imp, Vmp, Pmp = self.Isys[mpp], self.Vsys[mpp], self.Psys[mpp]
+        dV, dI = np.diff(self.Vsys), np.diff(self.Isys)
+        valid = (dV > 0) & (dI < 0)
+        if valid.any():
+            V = self.Vsys[:-1][valid]
+            I = self.Isys[:-1][valid]
+            slope = dI[valid] / dV[valid]
+            peak = np.clip((V - I / slope) / 2., V, V + dV[valid])
+            current = I + slope * (peak - V)
+            power = current * peak
+            best = np.argmax(power)
+            if power[best] > Pmp:
+                Imp, Vmp, Pmp = current[best], peak[best], power[best]
         # calculate Voc, current must be increasing so flipup()
         Voc = np.interp(np.float64(0), np.flipud(self.Isys),
                         np.flipud(self.Vsys))
         Isc = np.interp(np.float64(0), self.Vsys, self.Isys)  # calculate Isc
-        FF = Pmp / Isc / Voc
+        FF = Pmp / (Isc * Voc) if Isc and Voc else np.nan
         totalSuns = sum(
             [pvmod.Ee.sum() * pvmod.cellArea for pvstr in self.pvmods
              for pvmod in pvstr]
         )
         # convert cellArea from cm^2 to m^2
         Psun = self.pvconst.E0 * totalSuns / 100 / 100
-        eff = Pmp / Psun
+        eff = Pmp / Psun if Psun else np.nan
         return Imp, Vmp, Pmp, Isc, Voc, FF, eff
 
     def setSuns(self, Ee):

@@ -42,3 +42,13 @@ def test_reverse_breakdown_round_trip():
     voltage = cell.calcVcell(5.6)
     assert voltage == pytest.approx(-5.365, abs=0.001)
     assert cell.calcIcell(voltage) == pytest.approx(5.6)
+
+
+@pytest.mark.parametrize("measured", [False, True])
+def test_dark_system(measured):
+    system = PVsystem(numberStrs=1, numberMods=1, from_iv_data=measured)
+    system.setSuns({0: {0: {"cells": [0], "Ee": 0.}}})
+    assert system.Pmp >= system.Psys.max() > 0
+    system.setSuns(0.)
+    assert system.Pmp == system.Vmp == system.Imp == 0
+    assert np.isnan(system.eff) and np.isnan(system.FF)
