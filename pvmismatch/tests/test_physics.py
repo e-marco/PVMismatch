@@ -12,3 +12,14 @@ def test_measured_sweep_order():
     np.testing.assert_allclose(reverse.Pcell, cell.Pcell)
     with pytest.raises(ValueError):
         MeasuredCell([0, 0, 1], [2, 1, 0])
+
+
+def test_measured_temperature_and_resistance():
+    cold = MeasuredCell(Tcell=273.15, beta_Voc=-0.003)
+    assert cold.Voc == pytest.approx(cold.VocSTC * 1.075)
+    assert np.all(np.diff(cold.Icell.ravel()) <= 0)
+    shaded = MeasuredCell(Ee=0.25, internal_series_resistance=0.002)
+    reference = MeasuredCell(Ee=0.25, internal_series_resistance=0.)
+    assert shaded.Pcell.max() > reference.Pcell.max()
+    dim = MeasuredCell(Ee=0.001)
+    assert dim.Vcell.min() > dim.VRBD - 0.1

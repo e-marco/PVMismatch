@@ -222,57 +222,17 @@ class PVcell(object):
         Estimate open circuit voltage of cells.
         Returns Voc : numpy.ndarray of float, estimated open circuit voltage
         """
-        _delta_T = self.Tcell - self.pvconst.T0  # [K] temperature difference
-
-        a1 = self.VocSTC * (1. + self.beta_Voc() * _delta_T)
-        #a2 = self.VocSTC + self.beta_Voc(return_absolute=True) * _delta_T
-
-
-        return a1 * (1. + self.irradiance_correction_factor * np.log(self.Ee))
-
+        return self.Voc2()
 
     def Voc2(self):
-        """
-        Estimate open circuit voltage of cells.
-        Returns Voc : numpy.ndarray of float, estimated open circuit voltage
-        """
-        _delta_T = self.Tcell - self.pvconst.T0  # [K] temperature difference
-
-        #a1 = self.VocSTC * (1. + self.beta_Voc() * _delta_T)
-        a2 = self.VocSTC * (1. + self.irradiance_correction_factor * np.log(self.Ee)) \
-            + self.beta_Voc(return_absolute=True) * _delta_T
-
-
-        return a2 
-
-    # def beta_Voc(self, Vin, return_absolute=False):
-    #     Eg0 = 1.206
-        
-    #     TC_Voc_abs = (Vin / self.Tcell) - (Eg0 / self.Tcell) - \
-    #         self.gamma * self.Vt / self.Tcell
-        
-    #     if return_absolute:
-    #         return TC_Voc_abs
-        
-    #     TC_Voc_rel = TC_Voc_abs / Vin
-    #     return TC_Voc_rel
-    
+        delta_T = self.Tcell - self.pvconst.T0
+        return (self.VocSTC * (1. + self.irradiance_correction_factor * np.log(self.Ee))
+                + self.beta_Voc(return_absolute=True) * delta_T)
 
     def beta_Voc(self, return_absolute=False):
-        Eg0 = 1.206
-        
-        TC_Voc_abs = (self.VocSTC * \
-                      (1. + self.irradiance_correction_factor * np.log(self.Ee)) / \
-                        self.Tcell) - (Eg0 / self.Tcell) - \
-            self.gamma * self.Vt / self.Tcell
-        
         if return_absolute:
-            return TC_Voc_abs
-        
-        TC_Voc_rel = TC_Voc_abs / \
-            (self.VocSTC * (1. + self.irradiance_correction_factor * np.log(self.Ee)))
-        return TC_Voc_rel
-
+            return self.beta_Voc_STC * self.VocSTC
+        return self.beta_Voc_STC
 
     def _estimate_internal_series_resistance(self):
         #select_val = (abs(np.asarray(self.Currents)) <= 
@@ -360,18 +320,17 @@ class PVcell(object):
         
         IRBD = np.clip(IRBD, a_min=-3.0*self.Isc0_T0, a_max=None)
         
-        Icell = np.interp(Vcell, self.Voltages, self.Currents * self.Ee, left=self.Isc, 
-                          right=min(self.Currents * self.Ee))
-        Icell -= IRBD
-        
-        if (_delta_T != 0) or (self.Ee!=1.0):
-            Icell *= (1. + self.alpha_Isc * _delta_T)
-            Vcell = Vcell * (1. + self.irradiance_correction_factor * np.log(self.Ee)) \
-                 + self.beta_Voc(return_absolute=True) * _delta_T \
-                 - (self.temperature_coefficient_internal_series_resistance \
-                 * (Icell/self.Ee) * _delta_T) \
-                 - (self.internal_series_resistance * ((Icell/self.Ee) - Icell))
-            
+        # Translate the illuminated curve before adding reverse breakdown.
+        Iref = np.interp(Vcell, self.Voltages, self.Currents, left=self.Isc0_T0)
+        Icell = Iref * self.Ee * (1. + self.alpha_Isc * _delta_T)
+        # Recover the reference resistive drop and subtract the new drop.
+        shift = (self.beta_Voc(return_absolute=True) * _delta_T
+                 + self.internal_series_resistance * (Iref - Icell)
+                 - self.temperature_coefficient_internal_series_resistance * Icell * _delta_T)
+        Vcell = (Vcell + shift + np.maximum(Vcell, 0.) *
+                 self.irradiance_correction_factor * np.log(self.Ee))
+        Icell -= np.minimum(IRBD, 0.)
+
         Pcell = Icell * Vcell
         
         return Icell, Vcell, Pcell
