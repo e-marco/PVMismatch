@@ -74,3 +74,12 @@ def test_update_rebuilds_nested_curves():
     old = cell.VocSTC
     cell.Isat1_T0 *= 2
     assert cell.VocSTC < old
+
+
+def test_bypass_requires_a_diode_at_its_trigger_voltage():
+    module = PVmodule(Vbypass=[None, -0.5, -0.5])
+    # A slightly negative voltage alone does not indicate conduction.
+    current = np.interp(-0.1, module.Vsubstr[1], module.Isubstr[1])
+    assert not any(module.bypassed_substrings(current))
+    assert module.bypassed_substrings(8.) == [False, True, True]
+    assert all(PVmodule(Vbypass=[-0.5]).bypassed_substrings(8.))

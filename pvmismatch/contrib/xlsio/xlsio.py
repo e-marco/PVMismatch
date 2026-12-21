@@ -81,25 +81,23 @@ def system_layout_to_xls(output_xls_name, pv_sys, write_bpd_act):
                                               nr_mod=m)
             ncols = sum(module.subStrCells)
             nrows = int(module.numberCells / ncols)
-            v_bpd_trig = module.Vbypass
             if write_bpd_act:
                 cols_per_substr = module.subStrCells
                 bpd = []
                 cis = []
                 rbc = []
                 # checking for bypass diode activation and reverse bised cells
-                for ss in range(module.numSubStr):
-                    interp_substring_vi = interp1d(module.Isubstr[ss],
-                                                   module.Vsubstr[ss])
-                    substring_vmp = interp_substring_vi(string_imp)
-                    if substring_vmp < 0: # doublecheck if we should compare to 0 here
-                        [bpd.append(2) for nss in range(cols_per_substr[ss])]
-                    else:
-                        [bpd.append(0) for nss in range(cols_per_substr[ss])]
+                for ss, active in enumerate(module.bypassed_substrings(string_imp)):
+                    bpd.extend([int(active)] * cols_per_substr[ss])
                     cis_inss = []
                     for col in range(cols_per_substr[ss]):
                         cis_inss += [i['idx'] for i in module.cell_pos[ss][col]]
                     cells_inss = [module.pvcells[ci] for ci in cis_inss]
+                    if active:
+                        # Bypassed cells are already marked by the diode flag.
+                        rbc.extend([0] * len(cells_inss))
+                        cis += cis_inss
+                        continue
                     for cell in cells_inss:
                         interp_cell_vi = interp1d(cell.Icell.flatten(),
                                                   cell.Vcell.flatten())

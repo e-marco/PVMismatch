@@ -580,6 +580,17 @@ class PVmodule(object):
         Pmod = Imod * Vmod
         return Imod, Vmod, Pmod, Isubstr, Vsubstr
 
+    def bypassed_substrings(self, current):
+        """Return the bypass state of each substring at a module current [A]."""
+        voltages = [np.interp(current, i[::-1], v[::-1])
+                    for i, v in zip(self.Isubstr, self.Vsubstr)]
+        if self.Vbypass_config == MODULE_BYPASS:
+            # The module diode is upstream of the external series resistance.
+            return [sum(voltages) <= self.Vbypass[0]] * self.numSubStr
+        limits = ([self.Vbypass] * self.numSubStr
+                  if self.Vbypass_config == DEFAULT_BYPASS else self.Vbypass)
+        return [limit is not None and v <= limit for v, limit in zip(voltages, limits)]
+
     def plotCell(self):
         """
         Plot cell I-V curves.

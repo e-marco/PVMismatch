@@ -23,7 +23,6 @@ from functools import partial
 from copy import deepcopy
 import os
 import numpy as np
-from scipy.interpolate import interp1d
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from matplotlib.widgets import Slider
@@ -147,10 +146,8 @@ def plotting_calcs(pvmod, ivp=None):
         ivp.modHeight = 12
     else:
         ivp.modHeight = 16
-    interp_funcs = [interp1d(ivp.Isubstr[i], ivp.Vsubstr[i]) for i in xrange(3)]
-    substring_Vmps = [f(ivp.Imp) for f in interp_funcs]
-    for n, ss_Vmp in enumerate(substring_Vmps):
-        if ss_Vmp < 0:
+    for n, active in enumerate(pvmod.bypassed_substrings(ivp.Imp)):
+        if active:
             diodobj = ShadeObj(pershade=100,
                                shd_width=pvmod.subStrCells[n],
                                shd_height=ivp.modHeight,
