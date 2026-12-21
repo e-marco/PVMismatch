@@ -313,7 +313,7 @@ class PVmodule(object):
                 for pvc in pvcell_set:
                     pvc.Ee = Ee
             elif np.size(Ee) == self.numberCells:
-                self.pvcells = [cell.clone() for cell in self.pvcells]  # copy list first
+                self.pvcells = list(self.pvcells)  # clone only the cells being changed
                 for cell_idx, Ee_idx in enumerate(Ee):
                     self.pvcells[cell_idx] = self.pvcells[cell_idx].clone()
                     self.pvcells[cell_idx].Ee = Ee_idx
@@ -321,7 +321,7 @@ class PVmodule(object):
                 raise Exception("Input irradiance value (Ee) for each cell!")
         else:
             Ncells = np.size(cells)
-            self.pvcells = [cell.clone() for cell in self.pvcells]  # copy list first
+            self.pvcells = list(self.pvcells)  # clone only the cells being changed
             if np.isscalar(Ee):
                 cells_to_update = [self.pvcells[i] for i in cells]
                 old_pvcells = dict.fromkeys(cells_to_update)
@@ -385,7 +385,7 @@ class PVmodule(object):
                 for pvc in pvcell_set:
                     pvc.Tcell = Tc
             elif np.size(Tc) == self.numberCells:
-                self.pvcells = [cell.clone() for cell in self.pvcells]  # copy list first
+                self.pvcells = list(self.pvcells)  # clone only the cells being changed
                 for cell_idx, Tc_idx in enumerate(Tc):
                     self.pvcells[cell_idx] = self.pvcells[cell_idx].clone()
                     self.pvcells[cell_idx].Tcell = Tc_idx
@@ -393,7 +393,7 @@ class PVmodule(object):
                 raise Exception("Input temperature value (Tc) for each cell!")
         else:
             Ncells = np.size(cells)
-            self.pvcells = [cell.clone() for cell in self.pvcells]  # copy list first
+            self.pvcells = list(self.pvcells)  # clone only the cells being changed
             if np.isscalar(Tc):
                 cells_to_update = [self.pvcells[i] for i in cells]
                 old_pvcells = dict.fromkeys(cells_to_update)

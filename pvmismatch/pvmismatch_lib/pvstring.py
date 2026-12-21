@@ -109,7 +109,7 @@ class PVstring(object):
                 else:
                     new_pvmods[mod_id] = old_pvmods[pvmod]
             self.pvmods = new_pvmods
-            for pvmod in iter(self.pvmods):
+            for pvmod in old_pvmods.values():
                 pvmod.setSuns(Ee)
         else:
             self.pvmods = copy(self.pvmods)  # copy list first
@@ -138,7 +138,7 @@ class PVstring(object):
                     else:
                         new_pvmods[mod_id] = old_pvmods[pvmod]
                 self.pvmods = new_pvmods
-                for pvmod in iter(self.pvmods):
+                for pvmod in old_pvmods.values():
                     pvmod.setSuns(Ee)
         # update modules
         self.Istring, self.Vstring, self.Pstring = self.calcString()
@@ -172,7 +172,7 @@ class PVstring(object):
                 else:
                     new_pvmods[mod_id] = old_pvmods[pvmod]
             self.pvmods = new_pvmods
-            for pvmod in iter(self.pvmods):
+            for pvmod in old_pvmods.values():
                 pvmod.setTemps(Tc)
         else:
             self.pvmods = copy(self.pvmods)  # copy list first
@@ -201,7 +201,7 @@ class PVstring(object):
                     else:
                         new_pvmods[mod_id] = old_pvmods[pvmod]
                 self.pvmods = new_pvmods
-                for pvmod in iter(self.pvmods):
+                for pvmod in old_pvmods.values():
                     pvmod.setTemps(Tc)
         # update modules
         self.Istring, self.Vstring, self.Pstring = self.calcString()
