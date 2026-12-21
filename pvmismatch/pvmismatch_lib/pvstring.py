@@ -63,7 +63,7 @@ class PVstring(object):
 
     @property
     def Voc_mod(self):
-        return np.array([mod.Voc.sum() for mod in self.pvmods])
+        return np.array([np.interp(0., mod.Imod[::-1], mod.Vmod[::-1]) for mod in self.pvmods])
 
     def calcString(self):
         """
@@ -71,7 +71,7 @@ class PVstring(object):
         Returns (Istring, Vstring, Pstring) : tuple of numpy.ndarray of float
         """
         # Imod is already set to the range from Vrbd to the minimum current
-        meanIsc = np.mean([pvmod.Isc.mean() for pvmod in self.pvmods])
+        meanIsc = np.mean([np.interp(0., pvmod.Vmod, pvmod.Imod) for pvmod in self.pvmods])
         Istring, Vstring = self.pvconst.calcSeries(self.Imod, self.Vmod,
                                                    meanIsc, self.Imod.max())
         Pstring = Istring * Vstring

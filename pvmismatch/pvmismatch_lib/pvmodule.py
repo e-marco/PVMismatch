@@ -497,7 +497,12 @@ class PVmodule(object):
                                 self.Isc[idxs].mean(), IatVrbd.max()
                             )
                         else:
-                            Icol, Vcol = self.Icell[idxs], self.Vcell[idxs]
+                            idx = idxs[0]
+                            Icol, Vcol = self.Icell[idx], self.Vcell[idx]
+                            # Exclude the singular breakdown endpoint.
+                            limit = self.pvcells[idx].VRBD
+                            Icol = np.minimum(Icol, np.interp(limit, Vcol, Icol))
+                            Vcol = np.maximum(Vcol, limit)
                         IVcols.append([Icol, Vcol, self.Voc[idxs].sum()])
                     # append IVcols and continue
                     IVprev_cols.append(IVcols)
@@ -517,11 +522,10 @@ class PVmodule(object):
                     # set prev_col and continue
                     prev_col = col
                 # combine any remaining crosstied circuits in substring
-                if not IVall_cols:
-                    # combine crosstied circuits
-                    Isub, Vsub = combine_parallel_circuits(
-                        IVprev_cols, self.pvconst
-                    )
+                if IVprev_cols:
+                    IVall_cols.append(combine_parallel_circuits(IVprev_cols, self.pvconst))
+                if len(IVall_cols) == 1:
+                    Isub, Vsub = IVall_cols[0]
                 else:
                     Iparallel, Vparallel = zip(*IVall_cols)
                     Iparallel = np.asarray(Iparallel)

@@ -23,3 +23,15 @@ def test_measured_temperature_and_resistance():
     assert shaded.Pcell.max() > reference.Pcell.max()
     dim = MeasuredCell(Ee=0.001)
     assert dim.Vcell.min() > dim.VRBD - 0.1
+
+
+@pytest.mark.parametrize("bridge", [1, 2])
+def test_uniform_partial_tie_preserves_all_columns(bridge):
+    layout = pvmodule.crosstied_cellpos_pat([4], 4, partial=True)
+    layout[0][0][bridge]["crosstie"] = True
+    module = PVmodule(cell_pos=layout)
+    system = PVsystem(numberStrs=1, numberMods=1, pvmods=module)
+    cell = module.pvcells[0]
+    assert system.Voc_str[0] == pytest.approx(4 * cell.Voc, rel=1e-4)
+    assert system.Isc == pytest.approx(4 * cell.Isc, rel=1e-4)
+    assert system.Pmp == pytest.approx(16 * cell.Pcell.max(), rel=1e-4)
