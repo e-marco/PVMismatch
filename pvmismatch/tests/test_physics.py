@@ -92,3 +92,10 @@ def test_translated_sweep_is_invertible(suns):
     assert np.all(np.diff(cell.Icell.ravel()) <= 0)
     voc = np.interp(0., cell.Icell[::-1, 0], cell.Vcell[::-1, 0])
     assert voc == pytest.approx(cell.Voc, abs=1e-4)
+
+
+def test_reverse_sweep_ends_at_terminal_breakdown():
+    cell = PVcell()
+    assert cell.Vcell[0, 0] == pytest.approx(cell.VRBD)
+    assert cell.Icell[0, 0] == pytest.approx(cell.calcIcell(cell.VRBD))
+    assert np.isfinite(PVcell(Rs=0.).Icell).all()

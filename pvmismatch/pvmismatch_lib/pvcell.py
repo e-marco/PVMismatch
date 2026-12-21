@@ -278,9 +278,15 @@ class PVcell(object):
         Calculate cell I-V curves.
         Returns (Icell, Vcell, Pcell) : tuple of numpy.ndarray of float
         """
-        Vreverse = self.VRBD * self.pvconst.negpts
-        # Stay off the singular endpoint while retaining reverse-bias coverage.
-        Vreverse[0] = self.VRBD * (1. - 0.1 / self.pvconst.npts)
+        # Series combinations need the curve down to terminal VRBD.
+        # At zero Rs the diode pole itself is unreachable at finite current.
+        lower = self.VRBD
+        if self.aRBD or self.bRBD:
+            if self.Rs:
+                lower += self.Rs * self.calcIcell(self.VRBD)
+            else:
+                lower = self._reverse_voltage(self.Igen + 3. * self.Isc0_T0)
+        Vreverse = lower * self.pvconst.negpts
         Vff = self.Voc
         delta_Voc = self.VocSTC - self.Voc
         # to make sure that the max voltage is always in the 4th quadrant, add
